@@ -13,7 +13,8 @@ router.get('/',
   [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
-    query('search').optional().trim()
+    query('search').optional().trim(),
+    query('eventId').optional().isUUID()
   ],
   async (req, res) => {
     try {
@@ -26,6 +27,7 @@ router.get('/',
       const limit = parseInt(req.query.limit) || 20;
       const skip = (page - 1) * limit;
       const search = req.query.search || '';
+      const eventId = req.query.eventId;
 
       const where = {};
 
@@ -34,6 +36,10 @@ router.get('/',
           { title: { contains: search, mode: 'insensitive' } },
           { description: { contains: search, mode: 'insensitive' } }
         ];
+      }
+
+      if (eventId) {
+        where.eventId = eventId;
       }
 
       const [surveys, total] = await Promise.all([
@@ -48,6 +54,14 @@ router.get('/',
                 id: true,
                 fullName: true,
                 email: true
+              }
+            },
+            event: {
+              select: {
+                id: true,
+                name: true,
+                startDate: true,
+                endDate: true
               }
             },
             _count: {
@@ -90,6 +104,14 @@ router.get('/:id', authenticateToken, async (req, res) => {
             email: true
           }
         },
+        event: {
+          select: {
+            id: true,
+            name: true,
+            startDate: true,
+            endDate: true
+          }
+        },
         questions: {
           orderBy: {
             order: 'asc'
@@ -123,7 +145,9 @@ router.post('/',
   [
     body('title').notEmpty().trim(),
     body('description').optional().trim(),
-    body('isActive').optional().isBoolean()
+    body('isActive').optional().isBoolean(),
+    body('surveyType').optional().isIn(['BEFORE_EVENT', 'AFTER_EVENT', 'STANDALONE']),
+    body('eventId').optional().isUUID()
   ],
   async (req, res) => {
     try {
@@ -132,13 +156,25 @@ router.post('/',
         return res.status(400).json({ errors: errors.array() });
       }
 
-      const { title, description, isActive } = req.body;
+      const { title, description, isActive, surveyType, eventId } = req.body;
+
+      // If eventId is provided, verify the event exists
+      if (eventId) {
+        const event = await prisma.event.findUnique({
+          where: { id: eventId }
+        });
+        if (!event) {
+          return res.status(404).json({ error: 'Event not found' });
+        }
+      }
 
       const survey = await prisma.survey.create({
         data: {
           title,
           description,
           isActive: isActive !== undefined ? isActive : true,
+          surveyType: surveyType || null,
+          eventId: eventId || null,
           createdById: req.user.id
         },
         include: {
@@ -172,7 +208,9 @@ router.put('/:id',
   [
     body('title').optional().notEmpty().trim(),
     body('description').optional().trim(),
-    body('isActive').optional().isBoolean()
+    body('isActive').optional().isBoolean(),
+    body('surveyType').optional().isIn(['BEFORE_EVENT', 'AFTER_EVENT', 'STANDALONE']),
+    body('eventId').optional().isUUID()
   ],
   async (req, res) => {
     try {
@@ -181,7 +219,7 @@ router.put('/:id',
         return res.status(400).json({ errors: errors.array() });
       }
 
-      const { title, description, isActive } = req.body;
+      const { title, description, isActive, surveyType, eventId } = req.body;
 
       const existing = await prisma.survey.findUnique({
         where: { id: req.params.id }
@@ -191,10 +229,22 @@ router.put('/:id',
         return res.status(404).json({ error: 'Survey not found' });
       }
 
+      // If eventId is provided, verify the event exists
+      if (eventId !== undefined && eventId !== null) {
+        const event = await prisma.event.findUnique({
+          where: { id: eventId }
+        });
+        if (!event) {
+          return res.status(404).json({ error: 'Event not found' });
+        }
+      }
+
       const updateData = {};
       if (title !== undefined) updateData.title = title;
       if (description !== undefined) updateData.description = description;
       if (isActive !== undefined) updateData.isActive = isActive;
+      if (surveyType !== undefined) updateData.surveyType = surveyType;
+      if (eventId !== undefined) updateData.eventId = eventId;
 
       const survey = await prisma.survey.update({
         where: { id: req.params.id },

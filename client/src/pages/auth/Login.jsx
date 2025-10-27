@@ -41,8 +41,8 @@ const Login = () => {
         <div className="card">
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-800 rounded-2xl flex items-center justify-center text-white font-bold text-2xl shadow-lg">
-              123
+            <div className="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-800 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
+              🕊️
             </div>
           </div>
 
@@ -50,7 +50,7 @@ const Login = () => {
             Welcome Back
           </h2>
           <p className="text-center text-gray-600 mb-8">
-            Sign in to your 123Peace account
+            Sign in to your Data Doves account
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -116,7 +116,7 @@ const Login = () => {
         </div>
 
         <p className="text-center text-sm text-gray-600 mt-8">
-          123Peace Alumni Management System
+          Data Doves Alumni Management System
         </p>
       </div>
     </div>

@@ -61,10 +61,10 @@ const Layout = () => {
           {/* Logo */}
           <div className="flex items-center justify-between p-6 border-b border-gray-200">
             <Link to="/dashboard" className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-600 to-primary-800 rounded-lg flex items-center justify-center text-white font-bold text-xl">
-                123
+              <div className="w-10 h-10 bg-gradient-to-br from-primary-600 to-primary-800 rounded-lg flex items-center justify-center text-white text-xl">
+                🕊️
               </div>
-              <span className="text-xl font-bold text-gray-900">Peace</span>
+              <span className="text-xl font-bold text-gray-900">Data Doves</span>
             </Link>
             <button
               className="lg:hidden text-gray-500 hover:text-gray-700"

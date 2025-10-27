@@ -23,7 +23,9 @@ router.get('/metrics', authenticateToken, async (req, res) => {
       upcomingEvents,
       recentEvents,
       mostActiveAlumni,
-      pendingTodos
+      pendingTodos,
+      recentSurveyResponses,
+      activeSurveys
     ] = await Promise.all([
       // Total alumni
       prisma.alumni.count({
@@ -138,6 +140,55 @@ router.get('/metrics', authenticateToken, async (req, res) => {
             }
           }
         }
+      }),
+
+      // Recent survey responses (last 30 days)
+      prisma.surveyResponse.findMany({
+        where: {
+          submittedAt: { gte: thirtyDaysAgo }
+        },
+        orderBy: { submittedAt: 'desc' },
+        take: 10,
+        include: {
+          survey: {
+            select: {
+              id: true,
+              title: true,
+              surveyType: true
+            }
+          },
+          alumni: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true
+            }
+          },
+          _count: {
+            select: { answers: true }
+          }
+        }
+      }),
+
+      // Active surveys
+      prisma.survey.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        include: {
+          event: {
+            select: {
+              id: true,
+              name: true
+            }
+          },
+          _count: {
+            select: {
+              questions: true,
+              responses: true
+            }
+          }
+        }
       })
     ]);
 
@@ -154,7 +205,9 @@ router.get('/metrics', authenticateToken, async (req, res) => {
       },
       upcomingEvents,
       mostActiveAlumni,
-      pendingTodos
+      pendingTodos,
+      recentSurveyResponses,
+      activeSurveys
     });
   } catch (error) {
     console.error('Get dashboard metrics error:', error);

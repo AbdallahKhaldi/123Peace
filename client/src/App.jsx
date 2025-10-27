@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Layout
 import Layout from './components/Layout';
+import ChatWidget from './components/ChatWidget';
 
 // Auth Pages
 import Login from './pages/auth/Login';
@@ -103,9 +104,23 @@ function App() {
           {/* Catch all */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+
+        {/* Chat Widget - Show only for authenticated users */}
+        <ChatWidgetWrapper />
       </Router>
     </AuthProvider>
   );
+}
+
+// Wrapper to check auth before showing chat
+function ChatWidgetWrapper() {
+  const { isAuthenticated } = useAuth();
+
+  if (!isAuthenticated()) {
+    return null;
+  }
+
+  return <ChatWidget />;
 }
 
 export default App;

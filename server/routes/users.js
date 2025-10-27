@@ -66,7 +66,7 @@ router.put('/:id',
   requireAdmin,
   [
     body('fullName').optional().notEmpty().trim(),
-    body('role').optional().isIn(['ADMIN', 'MANAGER', 'STAFF']),
+    body('role').optional().isIn(['ADMIN', 'MANAGER', 'STAFF', 'VOLUNTEER']),
     body('isActive').optional().isBoolean()
   ],
   async (req, res) => {

@@ -476,8 +476,11 @@ const SurveyBuilder = () => {
 /* ---------------- components ---------------- */
 
 const QuestionRow = ({ q, index, onEdit, onDelete, onDragStart, onDragOver, onDrop }) => {
+  const questionType = q.questionType || q.type || 'TEXT';
+  const questionText = q.questionText || q.label || '';
+
   const typeBadge = (
-    <span className="badge badge-primary text-xs">{q.type}</span>
+    <span className="badge badge-primary text-xs">{questionType}</span>
   );
   const reqBadge = (
     <span className={`badge ${q.required ? 'badge-success' : 'badge-gray'} text-xs`}>
@@ -499,12 +502,12 @@ const QuestionRow = ({ q, index, onEdit, onDelete, onDragStart, onDragOver, onDr
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="text-gray-900 font-medium truncate">{q.label}</div>
+            <div className="text-gray-900 font-medium truncate">{questionText}</div>
             {typeBadge}
             {reqBadge}
           </div>
           <div className="text-sm text-gray-600 mt-1">
-            {renderTypeDetails(q)}
+            {renderTypeDetails({ ...q, type: questionType })}
           </div>
           {q.helpText && <div className="text-xs text-gray-500 mt-1">Help: {q.helpText}</div>}
           {q.key && <div className="text-xs text-gray-500">Key: <span className="font-mono">{q.key}</span></div>}
@@ -586,8 +589,8 @@ function getEmptyQuestionForm() {
 
 function fromEntityToQuestionForm(q = {}) {
   return {
-    label: q.label || '',
-    type: q.type || 'TEXT',
+    label: q.questionText || q.label || '',
+    type: q.questionType || q.type || 'TEXT',
     placeholder: q.placeholder || '',
     options: (q.options && Array.isArray(q.options) ? q.options.join(', ') : (q.optionsText || '')) || (q.options || ''),
     required: !!q.required,
@@ -600,20 +603,13 @@ function fromEntityToQuestionForm(q = {}) {
 
 function toQuestionPayload(f) {
   const payload = {
-    label: f.label,
-    type: f.type,
-    placeholder: f.placeholder || undefined,
+    questionText: f.label,
+    questionType: f.type,
     required: !!f.required,
-    helpText: f.helpText || undefined,
-    key: f.key || undefined,
   };
 
   if (['SELECT', 'MULTISELECT'].includes(f.type)) {
     payload.options = parseOptions(f.options);
-  }
-  if (f.type === 'NUMBER' || f.type === 'RATING') {
-    if (f.min !== '' && f.min !== null) payload.min = Number(f.min);
-    if (f.max !== '' && f.max !== null) payload.max = Number(f.max);
   }
 
   return payload;

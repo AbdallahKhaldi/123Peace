@@ -15,7 +15,7 @@ router.post('/register',
     body('email').isEmail().normalizeEmail(),
     body('password').isLength({ min: 8 }),
     body('fullName').notEmpty().trim(),
-    body('role').optional().isIn(['ADMIN', 'MANAGER', 'STAFF'])
+    body('role').optional().isIn(['ADMIN', 'MANAGER', 'STAFF', 'VOLUNTEER'])
   ],
   async (req, res) => {
     try {

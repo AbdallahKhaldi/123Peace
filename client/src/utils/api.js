@@ -124,3 +124,12 @@ export const dashboardAPI = {
 export const searchAPI = {
   search: (params) => api.get('/search', { params }),
 };
+
+export const analyticsAPI = {
+  getParticipantsPerEvent: (params) => api.get('/analytics/participants-per-event', { params }),
+  getContactFrequency: () => api.get('/analytics/contact-frequency'),
+  getMostActiveAlumni: (params) => api.get('/analytics/most-active-alumni', { params }),
+  getAlumniGrowth: (params) => api.get('/analytics/alumni-growth', { params }),
+  getParticipationTrends: (params) => api.get('/analytics/participation-trends', { params }),
+  comparePeriods: (params) => api.get('/analytics/compare-periods', { params }),
+};

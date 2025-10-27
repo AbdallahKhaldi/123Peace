@@ -26,11 +26,13 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api/surveys', require('./routes/surveys'));
 app.use('/api/todos', require('./routes/todos'));
 app.use('/api/dashboard', require('./routes/dashboard'));
+app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/search', require('./routes/search'));
+app.use('/api/chat', require('./routes/chat'));
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: '123Peace API is running' });
+  res.json({ status: 'ok', message: 'Data Doves API is running' });
 });
 
 // Error handling middleware

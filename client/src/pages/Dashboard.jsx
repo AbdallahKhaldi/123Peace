@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { dashboardAPI, todosAPI } from '../utils/api';
+import { dashboardAPI, analyticsAPI } from '../utils/api';
 import { toast } from 'react-toastify';
 import {
   UserGroupIcon,
@@ -8,14 +8,41 @@ import {
   DocumentTextIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
+  ClipboardDocumentListIcon,
+  ChartBarIcon,
+  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
+
+const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 const Dashboard = () => {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Analytics data for charts
+  const [participantsData, setParticipantsData] = useState([]);
+  const [alumniGrowth, setAlumniGrowth] = useState([]);
+  const [participationTrends, setParticipationTrends] = useState([]);
+  const [mostActiveAlumni, setMostActiveAlumni] = useState([]);
+
   useEffect(() => {
     fetchDashboardData();
+    fetchAnalytics();
   }, []);
 
   const fetchDashboardData = async () => {
@@ -26,6 +53,26 @@ const Dashboard = () => {
       toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAnalytics = async () => {
+    try {
+      const params = { startDate: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] };
+
+      const [participantsRes, growthRes, trendsRes, activeRes] = await Promise.all([
+        analyticsAPI.getParticipantsPerEvent(params),
+        analyticsAPI.getAlumniGrowth(params),
+        analyticsAPI.getParticipationTrends(params),
+        analyticsAPI.getMostActiveAlumni({ ...params, limit: 10 })
+      ]);
+
+      setParticipantsData(participantsRes.data.data || []);
+      setAlumniGrowth(growthRes.data.data || []);
+      setParticipationTrends(trendsRes.data.data || []);
+      setMostActiveAlumni(activeRes.data.data || []);
+    } catch (error) {
+      console.error('Analytics error:', error);
     }
   };
 
@@ -41,7 +88,7 @@ const Dashboard = () => {
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-600 mt-2">Welcome to 123Peace Alumni Management System</p>
+        <p className="text-gray-600 mt-2">Welcome to Data Doves Alumni Management System</p>
       </div>
 
       {/* Metrics Cards */}
@@ -74,6 +121,70 @@ const Dashboard = () => {
           subtitle="Not contacted in 1+ year"
           color="bg-orange-500"
         />
+      </div>
+
+      {/* CHARTS SECTION */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Alumni Growth Line Chart */}
+        <div className="card">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">📈 Alumni Growth Trend</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={alumniGrowth}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="count" stroke="#3b82f6" strokeWidth={2} name="Total Alumni" />
+              <Line type="monotone" dataKey="newAlumni" stroke="#10b981" strokeWidth={2} name="New Alumni" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Participants Per Event Bar Chart */}
+        <div className="card">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">📊 Participants Per Event</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={participantsData.slice(0, 10)}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="eventName" angle={-45} textAnchor="end" height={100} />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="participantCount" fill="#3b82f6" name="Participants" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Participation Trends Line Chart */}
+        <div className="card">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">📉 Monthly Participation Trends</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={participationTrends}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="avgParticipants" stroke="#8b5cf6" strokeWidth={2} name="Avg Participants" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Most Active Alumni Leaderboard Chart */}
+        <div className="card">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">🏆 Top 10 Most Active Alumni</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={mostActiveAlumni.slice(0, 10)} layout="horizontal">
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis type="number" />
+              <YAxis dataKey="fullName" type="category" width={150} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="totalActivity" fill="#f59e0b" name="Activity Score" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -133,6 +244,71 @@ const Dashboard = () => {
           >
             View all tasks →
           </Link>
+        </div>
+      </div>
+
+      {/* Survey Data */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        {/* Active Surveys */}
+        <div className="card">
+          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <ClipboardDocumentListIcon className="w-6 h-6 text-purple-600" />
+            Active Surveys
+          </h2>
+          {metrics?.activeSurveys && metrics.activeSurveys.length > 0 ? (
+            <div className="space-y-3">
+              {metrics.activeSurveys.map((survey) => (
+                <Link
+                  key={survey.id}
+                  to={`/surveys/${survey.id}/builder`}
+                  className="block p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  <div className="font-medium text-gray-900">{survey.title}</div>
+                  <div className="text-sm text-gray-600">
+                    {survey._count.questions} questions • {survey._count.responses} responses
+                  </div>
+                  {survey.event && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      Linked to: {survey.event.name}
+                    </div>
+                  )}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-8">No active surveys</p>
+          )}
+          <Link
+            to="/surveys"
+            className="block text-center text-primary-600 hover:text-primary-700 font-medium mt-4"
+          >
+            View all surveys →
+          </Link>
+        </div>
+
+        {/* Recent Survey Responses */}
+        <div className="card">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Recent Survey Responses</h2>
+          {metrics?.recentSurveyResponses && metrics.recentSurveyResponses.length > 0 ? (
+            <div className="space-y-3">
+              {metrics.recentSurveyResponses.slice(0, 5).map((response) => (
+                <Link
+                  key={response.id}
+                  to={`/surveys/${response.survey.id}/responses`}
+                  className="block p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  <div className="font-medium text-gray-900">{response.survey.title}</div>
+                  <div className="text-sm text-gray-600">
+                    {response.alumni ? response.alumni.fullName : 'Anonymous'} •{' '}
+                    {response._count.answers} answers •{' '}
+                    {new Date(response.submittedAt).toLocaleDateString()}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-8">No recent responses</p>
+          )}
         </div>
       </div>
 

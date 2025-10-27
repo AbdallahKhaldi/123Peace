@@ -228,6 +228,7 @@ const Users = () => {
                   <option value="ADMIN">Admin</option>
                   <option value="MANAGER">Manager</option>
                   <option value="STAFF">Staff</option>
+                  <option value="VOLUNTEER">Volunteer</option>
                 </select>
               </div>
 
@@ -276,6 +277,8 @@ const getRoleBadgeColor = (role) => {
       return 'badge-primary';
     case 'STAFF':
       return 'badge-gray';
+    case 'VOLUNTEER':
+      return 'badge-success';
     default:
       return 'badge-gray';
   }

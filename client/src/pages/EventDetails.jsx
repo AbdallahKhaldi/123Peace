@@ -1,12 +1,13 @@
 // client/src/pages/EventDetails.jsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { eventsAPI } from '../utils/api';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { eventsAPI, surveysAPI, alumniAPI } from '../utils/api';
 import { toast } from 'react-toastify';
 import {
   ArrowPathIcon,
   ArrowUpTrayIcon,
   CalendarDaysIcon,
+  ClipboardDocumentListIcon,
   ClockIcon,
   MapPinIcon,
   PencilSquareIcon,
@@ -20,6 +21,7 @@ const DEFAULT_LIMIT = 20;
 
 const EventDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const [eventData, setEventData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,13 @@ const EventDetails = () => {
   // Add Participant modal
   const [showAddP, setShowAddP] = useState(false);
   const [pForm, setPForm] = useState(getEmptyParticipantForm());
+  const [alumniSearchResults, setAlumniSearchResults] = useState([]);
+  const [searchingAlumni, setSearchingAlumni] = useState(false);
+  const [showAlumniDropdown, setShowAlumniDropdown] = useState(false);
+  const searchTimeoutRef = useRef(null);
+
+  // Surveys linked to this event
+  const [linkedSurveys, setLinkedSurveys] = useState([]);
 
   // Participants filters/paging
   const [pSearch, setPSearch] = useState('');
@@ -53,6 +62,9 @@ const EventDetails = () => {
       const ev = res?.data?.event || res?.data || {};
       setEventData(ev);
       setFormData(fromEntityToEventForm(ev));
+
+      // Also fetch surveys linked to this event
+      fetchLinkedSurveys();
     } catch (err) {
       console.error(err);
       toast.error('Failed to load event');
@@ -60,6 +72,113 @@ const EventDetails = () => {
       setLoading(false);
     }
   }
+
+  async function fetchLinkedSurveys() {
+    try {
+      const res = await surveysAPI.getAll({ eventId: id });
+      const surveys = res?.data?.surveys || [];
+      setLinkedSurveys(surveys);
+    } catch (err) {
+      console.error('Failed to fetch linked surveys:', err);
+    }
+  }
+
+  // Search alumni by email or ID
+  const searchAlumni = async (searchTerm) => {
+    if (!searchTerm || searchTerm.length < 2) {
+      setAlumniSearchResults([]);
+      setShowAlumniDropdown(false);
+      return;
+    }
+
+    try {
+      setSearchingAlumni(true);
+      const res = await alumniAPI.getAll({ search: searchTerm, limit: 10 });
+      const results = res?.data?.alumni || [];
+      setAlumniSearchResults(results);
+      setShowAlumniDropdown(results.length > 0);
+    } catch (err) {
+      console.error('Search alumni error:', err);
+    } finally {
+      setSearchingAlumni(false);
+    }
+  };
+
+  // Handle search input with debounce
+  const handleSearchInputChange = (field, value) => {
+    // Update the form field
+    setPForm((s) => ({ ...s, [field]: value }));
+
+    // Clear the timeout if user is still typing
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // Debounce the search
+    searchTimeoutRef.current = setTimeout(() => {
+      searchAlumni(value);
+    }, 300);
+  };
+
+  // Select an alumni from search results
+  const handleSelectAlumni = (alumni) => {
+    setPForm({
+      alumniId: alumni.id,
+      email: alumni.email,
+      role: pForm.role || 'ATTENDEE',
+      notes: pForm.notes || '',
+    });
+    setAlumniSearchResults([]);
+    setShowAlumniDropdown(false);
+  };
+
+  const handleCreateBeforeSurvey = async () => {
+    try {
+      setSaving(true);
+      const res = await surveysAPI.create({
+        title: `Before Event: ${eventData.name}`,
+        description: `Survey to be completed before attending ${eventData.name}`,
+        surveyType: 'BEFORE_EVENT',
+        eventId: id,
+        isActive: true
+      });
+      const survey = res?.data?.survey || res?.data;
+      toast.success('Before-event survey created');
+      fetchLinkedSurveys();
+      if (survey?.id) {
+        navigate(`/surveys/${survey.id}/builder`);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to create survey');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateAfterSurvey = async () => {
+    try {
+      setSaving(true);
+      const res = await surveysAPI.create({
+        title: `After Event: ${eventData.name}`,
+        description: `Feedback survey for ${eventData.name}`,
+        surveyType: 'AFTER_EVENT',
+        eventId: id,
+        isActive: true
+      });
+      const survey = res?.data?.survey || res?.data;
+      toast.success('After-event survey created');
+      fetchLinkedSurveys();
+      if (survey?.id) {
+        navigate(`/surveys/${survey.id}/builder`);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to create survey');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   /* ----------------- Event edit ----------------- */
 
@@ -147,7 +266,7 @@ const EventDetails = () => {
       }
       setSaving(true);
       await eventsAPI.addParticipant(id, {
-        alumniId: pForm.alumniId ? Number(pForm.alumniId) : undefined,
+        alumniId: pForm.alumniId || undefined,
         email: pForm.email || undefined,
         role: pForm.role || 'ATTENDEE',
         notes: pForm.notes || undefined,
@@ -158,7 +277,7 @@ const EventDetails = () => {
       fetchEvent();
     } catch (err) {
       console.error(err);
-      toast.error('Failed to add participant');
+      toast.error(err.response?.data?.error || 'Failed to add participant');
     } finally {
       setSaving(false);
     }
@@ -271,6 +390,62 @@ const EventDetails = () => {
             <SummaryStat label="ID" value={<span className="font-mono text-sm">{eventData.id}</span>} />
           </div>
         </div>
+      </div>
+
+      {/* Surveys */}
+      <div className="card mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+            <ClipboardDocumentListIcon className="w-6 h-6 text-purple-600" />
+            Event Surveys
+          </h2>
+          <div className="flex items-center gap-2">
+            <button
+              className="btn btn-outline inline-flex items-center gap-2"
+              onClick={handleCreateBeforeSurvey}
+              disabled={saving}
+            >
+              <PlusIcon className="w-5 h-5" />
+              Create Before Survey
+            </button>
+            <button
+              className="btn btn-outline inline-flex items-center gap-2"
+              onClick={handleCreateAfterSurvey}
+              disabled={saving}
+            >
+              <PlusIcon className="w-5 h-5" />
+              Create After Survey
+            </button>
+          </div>
+        </div>
+
+        {linkedSurveys.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {linkedSurveys.map((survey) => (
+              <Link
+                key={survey.id}
+                to={`/surveys/${survey.id}/builder`}
+                className="block p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium text-gray-900">{survey.title}</div>
+                    <div className="text-sm text-gray-600 mt-1">
+                      {survey._count?.questions || 0} questions • {survey._count?.responses || 0} responses
+                    </div>
+                  </div>
+                  <span className={`badge ${survey.surveyType === 'BEFORE_EVENT' ? 'badge-info' : 'badge-success'} shrink-0`}>
+                    {survey.surveyType === 'BEFORE_EVENT' ? 'Before' : 'After'}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-gray-500">
+            No surveys created yet. Create a before or after event survey to collect feedback.
+          </div>
+        )}
       </div>
 
       {/* Participants */}
@@ -480,25 +655,63 @@ const EventDetails = () => {
         <Modal onClose={() => setShowAddP(false)} title="Add Participant">
           <form className="space-y-4" onSubmit={handleAddParticipant}>
             <p className="text-sm text-gray-600">
-              Provide an <span className="font-medium">Alumni ID</span> (preferred) or an <span className="font-medium">Email</span>.
+              Start typing an <span className="font-medium">Email</span> or <span className="font-medium">Name</span> to search for alumni. Both fields will auto-fill.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field
-                label="Alumni ID"
-                type="number"
-                value={pForm.alumniId}
-                onChange={(v) => setPForm((s) => ({ ...s, alumniId: v }))}
-                placeholder="e.g. 123"
+            {/* Search Field */}
+            <div className="relative">
+              <label className="label">Search Alumni</label>
+              <input
+                className="input"
+                type="text"
+                placeholder="Type email or name to search..."
+                onChange={(e) => handleSearchInputChange('email', e.target.value)}
+                onFocus={() => {
+                  if (alumniSearchResults.length > 0) setShowAlumniDropdown(true);
+                }}
+                autoComplete="off"
               />
-              <Field
-                label="Email"
-                type="email"
-                value={pForm.email}
-                onChange={(v) => setPForm((s) => ({ ...s, email: v }))}
-                placeholder="name@example.com"
-              />
+              {searchingAlumni && (
+                <div className="absolute right-3 top-10 text-gray-400">
+                  <div className="spinner border-gray-400" style={{ width: 16, height: 16, borderWidth: 2 }}></div>
+                </div>
+              )}
+
+              {/* Dropdown Results */}
+              {showAlumniDropdown && alumniSearchResults.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                  {alumniSearchResults.map((alumni) => (
+                    <div
+                      key={alumni.id}
+                      className="p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                      onClick={() => handleSelectAlumni(alumni)}
+                    >
+                      <div className="font-medium text-gray-900">{alumni.fullName}</div>
+                      <div className="text-sm text-gray-600">{alumni.email}</div>
+                      {alumni.phone && (
+                        <div className="text-xs text-gray-500">{alumni.phone}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {/* Auto-filled fields (read-only) */}
+            {pForm.alumniId && pForm.email && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 text-green-700 font-medium mb-2">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  Alumni Selected
+                </div>
+                <div className="text-sm text-gray-700">
+                  <div><span className="font-medium">Email:</span> {pForm.email}</div>
+                  <div className="text-xs text-gray-500 mt-1 font-mono">{pForm.alumniId}</div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>

@@ -1,7 +1,7 @@
 // client/src/pages/Surveys.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { surveysAPI } from '../utils/api';
+import { surveysAPI, eventsAPI } from '../utils/api';
 import { toast } from 'react-toastify';
 import {
   ArrowPathIcon,
@@ -35,6 +35,10 @@ const Surveys = () => {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(getEmptyForm());
   const [saving, setSaving] = useState(false);
+
+  // events for dropdown
+  const [events, setEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
 
   useEffect(() => {
     fetchSurveys(1);
@@ -75,9 +79,24 @@ const Surveys = () => {
     return Math.max(1, Math.ceil(total / limit));
   }, [total, limit]);
 
+  const fetchEvents = async () => {
+    setLoadingEvents(true);
+    try {
+      const res = await eventsAPI.getAll({ limit: 100 });
+      const list = res?.data?.events || res?.data?.items || [];
+      setEvents(list);
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to load events');
+    } finally {
+      setLoadingEvents(false);
+    }
+  };
+
   const handleOpenCreate = () => {
     setEditingId(null);
     setFormData(getEmptyForm());
+    fetchEvents();
     setShowModal(true);
   };
 
@@ -87,7 +106,10 @@ const Surveys = () => {
       title: s.title || '',
       description: s.description || '',
       isActive: !!s.isActive,
+      surveyType: s.surveyType || 'STANDALONE',
+      eventId: s.eventId || '',
     });
+    fetchEvents();
     setShowModal(true);
   };
 
@@ -108,7 +130,7 @@ const Surveys = () => {
         // optional: go straight to builder after creating
         const created = res?.data?.survey || res?.data;
         if (created?.id) {
-          navigate(`/surveys/builder/${created.id}`);
+          navigate(`/surveys/${created.id}/builder`);
         }
       }
       setShowModal(false);
@@ -237,7 +259,7 @@ const Surveys = () => {
                   onEdit={() => handleOpenEdit(s)}
                   onDelete={() => handleDelete(s.id)}
                   onToggle={() => handleToggleActive(s)}
-                  onOpenBuilder={() => navigate(`/surveys/builder/${s.id}`)}
+                  onOpenBuilder={() => navigate(`/surveys/${s.id}/builder`)}
                   onOpenResponses={() => navigate(`/surveys/${s.id}/responses`)}
                 />
               ))}
@@ -328,6 +350,42 @@ const Surveys = () => {
               />
             </div>
             <div>
+              <label className="label">Survey Type</label>
+              <select
+                className="input"
+                value={formData.surveyType || 'STANDALONE'}
+                onChange={(e) => setFormData((s) => ({ ...s, surveyType: e.target.value, eventId: '' }))}
+              >
+                <option value="STANDALONE">Standalone Survey</option>
+                <option value="BEFORE_EVENT">Before Event Survey</option>
+                <option value="AFTER_EVENT">After Event Survey</option>
+              </select>
+            </div>
+
+            {(formData.surveyType === 'BEFORE_EVENT' || formData.surveyType === 'AFTER_EVENT') && (
+              <div>
+                <label className="label">Link to Event</label>
+                <select
+                  className="input"
+                  value={formData.eventId || ''}
+                  onChange={(e) => setFormData((s) => ({ ...s, eventId: e.target.value }))}
+                  required
+                >
+                  <option value="">Select an event...</option>
+                  {loadingEvents ? (
+                    <option disabled>Loading events...</option>
+                  ) : (
+                    events.map((evt) => (
+                      <option key={evt.id} value={evt.id}>
+                        {evt.name} - {new Date(evt.startDate).toLocaleDateString()}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
+
+            <div>
               <label className="label">Active</label>
               <select
                 className="input"
@@ -378,8 +436,18 @@ const SurveyCard = ({ survey, onEdit, onDelete, onToggle, onOpenBuilder, onOpenR
             <span className={`badge ${survey.isActive ? 'badge-success' : 'badge-gray'}`}>
               {survey.isActive ? 'Active' : 'Inactive'}
             </span>
+            {survey.surveyType && survey.surveyType !== 'STANDALONE' && (
+              <span className="badge badge-info">
+                {survey.surveyType === 'BEFORE_EVENT' ? 'Before Event' : 'After Event'}
+              </span>
+            )}
             <span className="badge badge-primary">{responses} responses</span>
           </div>
+          {survey.event && (
+            <p className="text-xs text-gray-600 mt-1">
+              Linked to: <span className="font-medium">{survey.event.name}</span>
+            </p>
+          )}
           {survey.createdAt && (
             <p className="text-xs text-gray-500 mt-1">Created {formatDate(survey.createdAt)}</p>
           )}
@@ -459,6 +527,8 @@ function getEmptyForm() {
     title: '',
     description: '',
     isActive: true,
+    surveyType: 'STANDALONE',
+    eventId: '',
   };
 }
 

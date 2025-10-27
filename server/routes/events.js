@@ -311,8 +311,9 @@ router.post('/:id/participants',
   authenticateToken,
   requireManager,
   [
-    body('alumniId').notEmpty(),
-    body('role').optional().isIn(['PARTICIPANT', 'STAFF', 'FACILITATOR', 'ORGANIZER']),
+    body('alumniId').optional().isUUID(),
+    body('email').optional().isEmail(),
+    body('role').optional().isIn(['PARTICIPANT', 'STAFF', 'FACILITATOR', 'ORGANIZER', 'ATTENDEE', 'VOLUNTEER', 'SPEAKER']),
     body('description').optional().trim(),
     body('notes').optional().trim()
   ],
@@ -323,7 +324,12 @@ router.post('/:id/participants',
         return res.status(400).json({ errors: errors.array() });
       }
 
-      const { alumniId, role, description, notes } = req.body;
+      const { alumniId, email, role, description, notes } = req.body;
+
+      // Require either alumniId or email
+      if (!alumniId && !email) {
+        return res.status(400).json({ error: 'Either alumniId or email is required' });
+      }
 
       // Check if event exists
       const event = await prisma.event.findUnique({
@@ -334,10 +340,17 @@ router.post('/:id/participants',
         return res.status(404).json({ error: 'Event not found' });
       }
 
-      // Check if alumni exists
-      const alumni = await prisma.alumni.findUnique({
-        where: { id: alumniId }
-      });
+      // Find alumni by ID or email
+      let alumni;
+      if (alumniId) {
+        alumni = await prisma.alumni.findUnique({
+          where: { id: alumniId }
+        });
+      } else {
+        alumni = await prisma.alumni.findUnique({
+          where: { email }
+        });
+      }
 
       if (!alumni) {
         return res.status(404).json({ error: 'Alumni not found' });
@@ -348,7 +361,7 @@ router.post('/:id/participants',
         where: {
           eventId_alumniId: {
             eventId: req.params.id,
-            alumniId
+            alumniId: alumni.id
           }
         }
       });
@@ -357,11 +370,19 @@ router.post('/:id/participants',
         return res.status(400).json({ error: 'Alumni is already a participant in this event' });
       }
 
+      // Map frontend roles to backend enum
+      const roleMap = {
+        'ATTENDEE': 'PARTICIPANT',
+        'VOLUNTEER': 'STAFF',
+        'SPEAKER': 'FACILITATOR'
+      };
+      const mappedRole = roleMap[role] || role || 'PARTICIPANT';
+
       const participant = await prisma.eventParticipant.create({
         data: {
           eventId: req.params.id,
-          alumniId,
-          role: role || 'PARTICIPANT',
+          alumniId: alumni.id,
+          role: mappedRole,
           description,
           notes
         },
@@ -379,16 +400,16 @@ router.post('/:id/participants',
       // Add to alumni history
       await prisma.alumniHistory.create({
         data: {
-          alumniId,
+          alumniId: alumni.id,
           eventId: req.params.id,
           action: 'Participated in Event',
-          description: `Added to event: ${event.name} as ${role || 'PARTICIPANT'}`
+          description: `Added to event: ${event.name} as ${mappedRole}`
         }
       });
 
       // Update last contacted
       await prisma.alumni.update({
-        where: { id: alumniId },
+        where: { id: alumni.id },
         data: { lastContacted: new Date() }
       });
 

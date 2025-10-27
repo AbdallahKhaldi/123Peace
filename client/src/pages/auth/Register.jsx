@@ -55,8 +55,8 @@ const Register = () => {
       <div className="w-full max-w-md">
         <div className="card">
           <div className="flex justify-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-800 rounded-2xl flex items-center justify-center text-white font-bold text-2xl shadow-lg">
-              123
+            <div className="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-800 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
+              🕊️
             </div>
           </div>
 
@@ -64,7 +64,7 @@ const Register = () => {
             Create Account
           </h2>
           <p className="text-center text-gray-600 mb-8">
-            Join the 123Peace platform
+            Join the Data Doves platform
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -114,6 +114,7 @@ const Register = () => {
                 <option value="ADMIN">Admin</option>
                 <option value="MANAGER">Manager</option>
                 <option value="STAFF">Staff</option>
+                <option value="VOLUNTEER">Volunteer</option>
               </select>
             </div>
 
@@ -182,7 +183,7 @@ const Register = () => {
         </div>
 
         <p className="text-center text-sm text-gray-600 mt-8">
-          123Peace Alumni Management System
+          Data Doves Alumni Management System
         </p>
       </div>
     </div>

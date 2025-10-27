@@ -36,6 +36,7 @@ enum UserRole {
   ADMIN
   MANAGER
   STAFF
+  VOLUNTEER
 }
 
 // ============================================
@@ -105,6 +106,7 @@ model Event {
   // Relations
   createdBy    User               @relation("EventCreator", fields: [createdById], references: [id])
   participants EventParticipant[]
+  surveys      Survey[]
   history      AlumniHistory[]
 
   @@map("events")
@@ -143,21 +145,30 @@ enum EventParticipantRole {
 // ============================================
 
 model Survey {
-  id          String   @id @default(uuid())
+  id          String      @id @default(uuid())
   title       String
-  description String?  @db.Text
-  isActive    Boolean  @default(true)
+  description String?     @db.Text
+  isActive    Boolean     @default(true)
+  surveyType  SurveyType? // BEFORE_EVENT, AFTER_EVENT, or null for standalone
+  eventId     String?     // Optional link to event
   createdById String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   // Relations
   createdBy User             @relation("SurveyCreator", fields: [createdById], references: [id])
+  event     Event?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
   questions SurveyQuestion[]
   responses SurveyResponse[]
   history   AlumniHistory[]
 
   @@map("surveys")
+}
+
+enum SurveyType {
+  BEFORE_EVENT
+  AFTER_EVENT
+  STANDALONE
 }
 
 model SurveyQuestion {
