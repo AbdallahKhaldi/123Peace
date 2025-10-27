@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Events</h3>
+
+<div class="card">
+  <form method="get" action="/events">
+    <div class="row">
+      <select name="project_id">
+        <option value="">All projects</option>
+        {% for p in projects %}
+        <option value="{{p.id}}" {% if active_project_id==p.id %}selected{% endif %}>{{p.name}}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <form method="post" action="/events/create">
+    <div class="row">
+      <select name="project_id" required>
+        {% for p in projects %}
+        <option value="{{p.id}}">{{p.name}}</option>
+        {% endfor %}
+      </select>
+      <input name="title" placeholder="Event title" required>
+    </div>
+    <div class="row">
+      <input type="date" name="start_date" required>
+      <input type="date" name="end_date" placeholder="Optional">
+      <input name="location" placeholder="Location">
+    </div>
+    <div class="row">
+      <select name="before_form_id">
+        <option value="">(Before form)</option>
+        {% for f in forms %}<option value="{{f.id}}">{{f.name}}</option>{% endfor %}
+      </select>
+      <select name="after_form_id">
+        <option value="">(After form)</option>
+        {% for f in forms %}<option value="{{f.id}}">{{f.name}}</option>{% endfor %}
+      </select>
+      <button type="submit">+ Add Event</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Title</th><th>Project</th><th>Dates</th><th>Before</th><th>After</th><th>Uploads</th></tr></thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td>{{ e.title }}</td>
+        <td>{{ e.project_id }}</td>
+        <td>{{ e.start_date }}{% if e.end_date %} – {{ e.end_date }}{% endif %}</td>
+        <td>{% if e.before_form_id %}<a href="/forms/{{e.before_form_id}}/builder">Form #{{e.before_form_id}}</a>{% else %}-{% endif %}</td>
+        <td>{% if e.after_form_id %}<a href="/forms/{{e.after_form_id}}/builder">Form #{{e.after_form_id}}</a>{% else %}-{% endif %}</td>
+        <td>
+          <form method="post" action="/events/{{e.id}}/upload" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center">
+            <select name="kind"><option>before</option><option>after</option></select>
+            <input type="file" name="file" required>
+            <button>Upload</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

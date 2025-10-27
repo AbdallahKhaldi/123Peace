@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrf_token }}" />
+    <title>{{ title or "M&E Agent - Monitoring & Evaluation System" }}</title>
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+
+    <!-- Stylesheets -->
+    <link href="/static/css/style.css" rel="stylesheet" />
+
+    <!-- External Libraries -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script defer src="/static/js/main.js"></script>
+  </head>
+
+  <body>
+    <div class="container">
+      <header>
+        <div class="brand">
+          <span class="pill" style="font-size: 1.25rem;">📊</span>
+          <h2>M&E Agent</h2>
+        </div>
+
+        <nav>
+          <a href="/">Dashboard</a>
+          <a href="/projects">Projects</a>
+          <a href="/events">Events</a>
+          <a href="/forms">Forms</a>
+          <a href="/programs">Programs</a>
+          <a href="/indicators">Indicators</a>
+          <a href="/polls">Polls</a>
+          <a href="/upload">Upload</a>
+          <a href="/report?program_id=1">Report</a>
+
+          <span style="margin: 0 8px; border-left: 1px solid var(--border); height: 20px;"></span>
+
+          {% if user and user.role == "admin" %}
+          <a class="pill" href="/admin/users">
+            <span>👤</span>
+            Admin
+          </a>
+          {% endif %}
+
+          <a class="pill" href="/logout">
+            <span>🚪</span>
+            Logout
+          </a>
+        </nav>
+      </header>
+
+      <main>
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer style="margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+        <p>M&E Agent - Monitoring & Evaluation System &copy; 2025</p>
+        <p style="margin-top: 8px;">
+          <a href="/about" style="color: var(--accent-primary); text-decoration: none;">About</a> &middot;
+          <a href="/help" style="color: var(--accent-primary); text-decoration: none;">Help</a> &middot;
+          <a href="/privacy" style="color: var(--accent-primary); text-decoration: none;">Privacy</a>
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

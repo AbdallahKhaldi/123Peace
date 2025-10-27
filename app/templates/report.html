@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Report — {{ program.name }}</h3>
+<p class="muted">{{ org.name }} • Generated: {{ now() if false else "" }}</p>
+
+{% for ind in indicators %}
+  <div class="card">
+    <h4>{{ ind.name }} <span class="muted">({{ ind.unit }})</span></h4>
+    <div id="chart-{{ ind.id }}" style="height:320px"></div>
+    <script>
+      fetch("/api/indicator/{{ ind.id }}/series")
+        .then(r => r.json())
+        .then(data => {
+          const x = data.map(d => d.month);
+          const y = data.map(d => d.sum_value);
+          const layout = { margin:{t:20,r:10,b:40,l:40} };
+          Plotly.newPlot("chart-{{ ind.id }}", [{x, y, mode:"lines+markers", name:"Total"}], layout);
+        });
+    </script>
+  </div>
+{% endfor %}
+
+<p class="muted">Tip: Use your browser “Print → Save as PDF” to export nicely.</p>
+{% endblock %}

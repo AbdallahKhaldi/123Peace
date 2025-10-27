@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Dashboard — {{ org.name }}</h3>
+
+<div class="kpis">
+  <div class="card"><div class="muted">Programs</div><div style="font-size:28px">{{ programs|length }}</div></div>
+  <div class="card"><div class="muted">Indicators</div><div style="font-size:28px">{{ indicators|length }}</div></div>
+  <div class="card"><div class="muted">Datapoints</div><div style="font-size:28px">{{ datapoints_count }}</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h4>Events Calendar</h4>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <div id="calendar"></div>
+    <script>
+      document.addEventListener('DOMContentLoaded', async ()=>{
+        const el = document.getElementById('calendar');
+        const events = await fetch('/api/events').then(r=>r.json());
+        const cal = new FullCalendar.Calendar(el, {
+          initialView: 'dayGridMonth',
+          height: 500,
+          events
+        });
+        cal.render();
+      });
+    </script>
+  </div>
+  <div class="card">
+    <h4>Quick Stats</h4>
+    <div id="stats"></div>
+    <script>
+      fetch('/api/stats').then(r=>r.json()).then(s=>{
+        const html = `
+          <p><b>Upcoming events:</b> ${s.upcoming_count}</p>
+          <p><b>Recent events:</b> ${s.recent_count}</p>
+          <p><b>Best performing event:</b> ${s.best_event ?? '-'}</p>
+          <p><b>Worst performing event:</b> ${s.worst_event ?? '-'}</p>`;
+        document.getElementById('stats').innerHTML = html;
+      });
+    </script>
+    <p class="muted">Best/Worst uses average rating in the <i>after</i> form.</p>
+  </div>
+</div>
+{% endblock %}

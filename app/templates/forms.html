@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Forms</h3>
+
+<div class="card">
+  <form method="post" action="/forms/create">
+    <div class="row">
+      <input name="name" placeholder="Form name" required>
+      <input name="description" placeholder="Description">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" name="is_public"> Public (share via link)
+      </label>
+      <button type="submit">+ Create</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Name</th><th>Description</th><th>Public Link</th><th>Edit</th></tr></thead>
+    <tbody>
+      {% for f in forms %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td>{{ f.description or '' }}</td>
+        <td>
+          {% if f.is_public and f.public_token %}
+            <a href="/f/{{f.public_token}}" target="_blank">/f/{{f.public_token}}</a>
+          {% else %}-{% endif %}
+        </td>
+        <td><a class="btn" href="/forms/{{f.id}}/builder">Builder</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

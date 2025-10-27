@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Projects</h3>
+
+<div class="card">
+  <form method="post" action="/projects/create">
+    <div class="row">
+      <input name="name" placeholder="Project name" required>
+      <input name="description" placeholder="Description">
+      <button type="submit">+ Add</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Name</th><th>Description</th></tr></thead>
+    <tbody>
+      {% for p in projects %}
+      <tr><td>{{ p.name }}</td><td>{{ p.description or '' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

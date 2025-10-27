@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Upload datapoints (CSV or Excel)</h3>
+
+<div class="card">
+  <p class="muted">Expected columns: <code>observed_at,value[,location,source]</code>. Dates like <code>2025-01-31</code>.</p>
+  <form method="post" action="/upload" enctype="multipart/form-data">
+    <div class="row">
+      <select name="indicator_id" required>
+        {% for ind in indicators %}
+        <option value="{{ind.id}}">#{{ind.id}} — {{ind.name}}</option>
+        {% endfor %}
+      </select>
+      <input type="file" name="file" accept=".csv,.xlsx" required />
+      <button type="submit">Upload</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

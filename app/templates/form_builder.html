@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Form Builder — {{ form.name }}</h3>
+<p class="muted">{{ form.description or "" }}</p>
+{% if form.is_public and form.public_token %}
+  <p>Public link: <a href="/f/{{form.public_token}}" target="_blank">/f/{{form.public_token}}</a></p>
+{% endif %}
+
+<div class="card">
+  <h4>Add Question</h4>
+  <form method="post" action="/forms/{{form.id}}/questions/add">
+    <div class="row">
+      <input name="text" placeholder="Question text" required>
+      <select name="qtype">
+        {% for qt in qtypes %}
+        <option value="{{ qt.value }}">{{ qt.value }}</option>
+        {% endfor %}
+      </select>
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" name="required"> Required
+      </label>
+    </div>
+    <div class="row">
+      <input name="options" placeholder="Options (comma-separated) for select/multiselect/rating">
+      <button type="submit">+ Add</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h4>Questions</h4>
+  <table>
+    <thead><tr><th>#</th><th>Text</th><th>Type</th><th>Required</th><th>Options</th></tr></thead>
+    <tbody>
+      {% for q in questions %}
+      <tr>
+        <td>{{ q.order_idx }}</td>
+        <td>{{ q.text }}</td>
+        <td>{{ q.qtype }}</td>
+        <td>{{ 'Yes' if q.required else 'No' }}</td>
+        <td>{{ q.options_json.get('options') if q.options_json else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

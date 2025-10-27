@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Admin — User Approvals</h3>
+<div class="card">
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{u.full_name}}</td>
+        <td>{{u.email}}</td>
+        <td>{{u.role.value}}</td>
+        <td>{% if u.is_active %}Active{% else %}Pending{% endif %}</td>
+        <td>
+          {% if not u.is_active %}
+            <form method="post" action="/admin/users/{{u.id}}/approve" style="display:inline">
+              <button>Approve</button>
+            </form>
+          {% else %}-{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

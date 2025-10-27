@@ -1,0 +1,266 @@
+// Prisma Schema for 123Peace Alumni Management System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// User & Authentication Models
+// ============================================
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  fullName      String
+  role          UserRole @default(MANAGER)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  createdEvents     Event[]     @relation("EventCreator")
+  createdSurveys    Survey[]    @relation("SurveyCreator")
+  todos             Todo[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+// ============================================
+// Alumni Model
+// ============================================
+
+model Alumni {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  fullName        String
+  phone           String?
+  area            String?
+  education       String?
+  currentJob      String?
+  birthday        DateTime?
+  description     String?   @db.Text
+  doNotContact    Boolean   @default(false)
+  lastContacted   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  eventParticipations EventParticipant[]
+  surveyResponses     SurveyResponse[]
+  history             AlumniHistory[]
+
+  @@map("alumni")
+}
+
+// ============================================
+// Alumni History (for tracking interactions)
+// ============================================
+
+model AlumniHistory {
+  id          String   @id @default(uuid())
+  alumniId    String
+  eventId     String?
+  surveyId    String?
+  action      String   // e.g., "Participated in Event", "Completed Survey", "Contacted"
+  description String?  @db.Text
+  date        DateTime @default(now())
+
+  // Relations
+  alumni Alumni  @relation(fields: [alumniId], references: [id], onDelete: Cascade)
+  event  Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  survey Survey? @relation(fields: [surveyId], references: [id], onDelete: SetNull)
+
+  @@map("alumni_history")
+}
+
+// ============================================
+// Events Model
+// ============================================
+
+model Event {
+  id          String    @id @default(uuid())
+  name        String
+  description String?   @db.Text
+  startDate   DateTime
+  endDate     DateTime
+  location    String?
+  notes       String?   @db.Text
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  createdBy    User               @relation("EventCreator", fields: [createdById], references: [id])
+  participants EventParticipant[]
+  history      AlumniHistory[]
+
+  @@map("events")
+}
+
+// ============================================
+// Event Participants (with roles and notes)
+// ============================================
+
+model EventParticipant {
+  id          String              @id @default(uuid())
+  eventId     String
+  alumniId    String
+  role        EventParticipantRole @default(PARTICIPANT)
+  description String?             @db.Text
+  notes       String?             @db.Text
+  createdAt   DateTime            @default(now())
+
+  // Relations
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  alumni Alumni @relation(fields: [alumniId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, alumniId])
+  @@map("event_participants")
+}
+
+enum EventParticipantRole {
+  PARTICIPANT
+  STAFF
+  FACILITATOR
+  ORGANIZER
+}
+
+// ============================================
+// Survey Models
+// ============================================
+
+model Survey {
+  id          String   @id @default(uuid())
+  title       String
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  createdBy User             @relation("SurveyCreator", fields: [createdById], references: [id])
+  questions SurveyQuestion[]
+  responses SurveyResponse[]
+  history   AlumniHistory[]
+
+  @@map("surveys")
+}
+
+model SurveyQuestion {
+  id          String       @id @default(uuid())
+  surveyId    String
+  questionText String      @db.Text
+  questionType QuestionType
+  options     String?      @db.Text // JSON array for multiple choice
+  required    Boolean      @default(false)
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
+
+  // Relations
+  survey  Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  answers SurveyAnswer[]
+
+  @@map("survey_questions")
+}
+
+enum QuestionType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  RATING
+  SELECT
+  MULTISELECT
+  DATE
+  EMAIL
+  PHONE
+}
+
+model SurveyResponse {
+  id        String   @id @default(uuid())
+  surveyId  String
+  alumniId  String?
+  submittedAt DateTime @default(now())
+
+  // Relations
+  survey  Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  alumni  Alumni?        @relation(fields: [alumniId], references: [id], onDelete: SetNull)
+  answers SurveyAnswer[]
+
+  @@map("survey_responses")
+}
+
+model SurveyAnswer {
+  id         String @id @default(uuid())
+  responseId String
+  questionId String
+  answer     String @db.Text
+
+  // Relations
+  response SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("survey_answers")
+}
+
+// ============================================
+// Todo List Model
+// ============================================
+
+model Todo {
+  id          String    @id @default(uuid())
+  title       String
+  description String?   @db.Text
+  dueDate     DateTime?
+  completed   Boolean   @default(false)
+  priority    Priority  @default(MEDIUM)
+  assignedToId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  assignedTo User? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@map("todos")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// ============================================
+// Audit Log Model
+// ============================================
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String
+  action      String
+  entityType  String
+  entityId    String?
+  details     String?  @db.Text
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}

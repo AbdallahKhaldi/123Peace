@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Indicators</h3>
+
+<div class="card">
+  <form method="get" action="/indicators">
+    <div class="row">
+      <select name="program_id">
+        <option value="">All programs</option>
+        {% for p in programs %}
+        <option value="{{p.id}}" {% if active_program_id==p.id %}selected{% endif %}>{{p.name}}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <form method="post" action="/indicators/create">
+    <div class="row">
+      <select name="program_id" required>
+        {% for p in programs %}
+        <option value="{{p.id}}">{{p.name}}</option>
+        {% endfor %}
+      </select>
+      <input name="name" placeholder="Indicator name" required />
+      <input name="unit" placeholder="Unit (e.g., people, %)" required />
+    </div>
+    <div class="row">
+      <input name="baseline" type="number" step="any" placeholder="Baseline" />
+      <input name="target" type="number" step="any" placeholder="Target" />
+      <select name="frequency">
+        <option>monthly</option>
+        <option>weekly</option>
+        <option>daily</option>
+        <option>quarterly</option>
+        <option>annual</option>
+      </select>
+      <button type="submit">+ Add</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Program</th><th>Name</th><th>Unit</th><th>Baseline</th><th>Target</th></tr></thead>
+    <tbody>
+    {% for i in indicators %}
+      <tr>
+        <td>{{ i.program_id }}</td>
+        <td>{{ i.name }}</td>
+        <td>{{ i.unit }}</td>
+        <td>{{ i.baseline or "-" }}</td>
+        <td>{{ i.target or "-" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
